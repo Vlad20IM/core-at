@@ -1,0 +1,77 @@
+package ui.extension;
+
+import com.microsoft.playwright.Page;
+import ui.config.ConfigLoader;
+import ui.config.UiConfig;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
+import ui.reporting.UiAttachments;
+
+/**
+ * Собирает диагностические артефакты при падении UI-теста
+ * до закрытия ресурсов Playwright
+ */
+public class UiArtifactsExtension implements TestExecutionExceptionHandler, LifecycleMethodExecutionExceptionHandler {
+
+    /** Обрабатывает ошибку тестового метода */
+    @Override
+    public void handleTestExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
+        handleFailure(context, throwable);
+    }
+
+    /** Обрабатывает ошибку подготовки теста */
+    @Override
+    public void handleBeforeEachMethodExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
+        handleFailure(context, throwable);
+    }
+
+    /** Обрабатывает ошибку завершения теста */
+    @Override
+    public void handleAfterEachMethodExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
+        handleFailure(context, throwable);
+    }
+
+    /** Собирает артефакты и пробрасывает исходную ошибку */
+    private void handleFailure(ExtensionContext context, Throwable throwable) throws Throwable {
+        try {
+            context.getExecutableInvoker()
+                    .invoke(UiArtifactsExtension.class.getDeclaredMethod("attachArtifacts", Page.class));
+        } catch (Exception e) {
+            throwable.addSuppressed(e);
+        }
+
+        throw throwable;
+    }
+
+    /** Собирает включённые в конфигурации артефакты. */
+    private static void attachArtifacts(Page page) {
+        if (page.isClosed()) {
+            return;
+        }
+
+        UiConfig config = ConfigLoader.load(UiConfig.class);
+
+        if (config.screenshotEnabled()) {
+            attachSafely(() -> UiAttachments.screenshot(page));
+        }
+
+        if (config.pageUrlEnabled()) {
+            attachSafely(() -> UiAttachments.pageUrl(page));
+        }
+
+        if (config.pageSourceEnabled()) {
+            attachSafely(() -> UiAttachments.pageSource(page));
+        }
+    }
+
+    /** Выполняет сбор артефакта независимо от остальных */
+    private static void attachSafely(Runnable action) {
+        try {
+            action.run();
+        } catch (Exception e) {
+            System.getLogger(UiArtifactsExtension.class.getName())
+                    .log(System.Logger.Level.WARNING, "Не удалось прикрепить артефакт", e);
+        }
+    }
+}

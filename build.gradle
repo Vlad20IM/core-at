@@ -1,0 +1,61 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    aspectjAgent
+}
+
+dependencies {
+    api 'com.microsoft.playwright:playwright:1.65.2'
+    api 'org.junit.jupiter:junit-jupiter-api:6.0.0'
+    api 'org.aeonbits.owner:owner:1.0.12'
+
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    implementation 'io.qameta.allure:allure-java-commons:2.29.1'
+    testImplementation 'io.qameta.allure:allure-junit5:2.29.1'
+
+    implementation 'org.assertj:assertj-core:3.27.3'
+
+    api 'io.qameta.allure:allure-java-commons:2.29.1'
+
+    testImplementation 'io.qameta.allure:allure-junit5:2.29.1'
+
+    aspectjAgent 'org.aspectj:aspectjweaver:1.9.22.1'
+}
+
+test {
+    useJUnitPlatform()
+
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat = "full"
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+        showStandardStreams = true
+    }
+
+    systemProperties System.getProperties().findAll { key, value ->
+        key == 'stand' || key.startsWith('ui.')
+    }
+
+    systemProperty 'file.encoding', 'UTF-8'
+
+    jvmArgs "-javaagent:${configurations.aspectjAgent.singleFile}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
