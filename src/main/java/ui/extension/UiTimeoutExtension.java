@@ -1,33 +1,65 @@
 package ui.extension;
 
 import com.microsoft.playwright.BrowserContext;
-import ui.config.ConfigLoader;
+import config.ConfigLoader;
+import lombok.extern.slf4j.Slf4j;
 import ui.config.UiConfig;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import org.junit.jupiter.api.extension.BeforeAllCallback;
 
-/**
- * Применяет настройки таймаутов к контексту каждого UI-теста.
- */
-public class UiTimeoutExtension implements BeforeEachCallback {
+/** Настраивает таймауты действий, навигации и проверок UI-тестов */
+@Slf4j
+public class UiTimeoutExtension implements BeforeAllCallback, BeforeEachCallback {
 
-    /**
-     * Настраивает таймауты перед выполнением теста.
-     */
+    private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace.create(UiTimeoutExtension.class);
+
+    /** Устанавливает глобальный таймаут проверок один раз за прогон */
     @Override
-    public void beforeEach(ExtensionContext context)
-            throws Exception {
+    public void beforeAll(ExtensionContext context) {
+        context.getRoot()
+                .getStore(NAMESPACE)
+                .computeIfAbsent("assertionTimeout", key -> {
+                    UiConfig config = ConfigLoader.load(UiConfig.class);
 
-        context.getExecutableInvoker()
-                .invoke(UiTimeoutExtension.class.getDeclaredMethod("configureTimeouts", BrowserContext.class));
+                    PlaywrightAssertions.setDefaultAssertionTimeout(
+                            config.assertionTimeout()
+                    );
+
+                    log.info(
+                            "Запуск UI-тестов: stand={}, browser={}, headless={}, fullscreen={}",
+                            ConfigLoader.getStand(),
+                            config.browser(),
+                            config.headless(),
+                            config.fullscreen()
+                    );
+
+                    log.info(
+                            "Таймауты UI: action={} ms, navigation={} ms, assertion={} ms",
+                            config.timeout(),
+                            config.navigationTimeout(),
+                            config.assertionTimeout()
+                    );
+
+                    return config.assertionTimeout();
+                });
     }
 
-    /**
-     * Устанавливает таймауты операций и навигации.
-     */
+    /** Настраивает таймауты браузерного контекста перед каждым тестом */
+    @Override
+    public void beforeEach(ExtensionContext context) throws Exception {
+        context.getExecutableInvoker().invoke(
+                UiTimeoutExtension.class.getDeclaredMethod(
+                        "configureTimeouts",
+                        BrowserContext.class
+                )
+        );
+    }
+
+    /** Устанавливает таймауты действий и навигации */
     private static void configureTimeouts(BrowserContext context) {
         UiConfig config = ConfigLoader.load(UiConfig.class);
-
         context.setDefaultTimeout(config.timeout());
         context.setDefaultNavigationTimeout(config.navigationTimeout());
     }

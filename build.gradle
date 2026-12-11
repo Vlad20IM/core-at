@@ -12,6 +12,7 @@ repositories {
 
 configurations {
     aspectjAgent
+    mockitoAgent
 }
 
 dependencies {
@@ -33,10 +34,31 @@ dependencies {
     testImplementation 'io.qameta.allure:allure-junit5:2.29.1'
 
     aspectjAgent 'org.aspectj:aspectjweaver:1.9.22.1'
+
+    api 'org.aeonbits.owner:owner:1.0.12'
+    implementation 'io.github.cdimascio:dotenv-java:3.2.0'
+    testImplementation 'org.mockito:mockito-core:5.18.0'
+
+    mockitoAgent('org.mockito:mockito-core:5.18.0') {
+        transitive = false
+    }
+
+    // Lombok
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+
+    testCompileOnly 'org.projectlombok:lombok:1.18.42'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.42'
+
+    // Logging
+    implementation 'org.slf4j:slf4j-api:2.0.17'
+    testRuntimeOnly 'ch.qos.logback:logback-classic:1.5.21'
 }
 
 test {
     useJUnitPlatform()
+
+    systemProperty 'file.encoding', 'UTF-8'
 
     testLogging {
         events "passed", "skipped", "failed"
@@ -48,12 +70,15 @@ test {
     }
 
     systemProperties System.getProperties().findAll { key, value ->
-        key == 'stand' || key.startsWith('ui.')
+        key == 'stand' ||
+                key.startsWith('ui.') ||
+                key.startsWith('test.')
     }
 
-    systemProperty 'file.encoding', 'UTF-8'
-
-    jvmArgs "-javaagent:${configurations.aspectjAgent.singleFile}"
+    jvmArgs(
+            "-javaagent:${configurations.aspectjAgent.singleFile}",
+            "-javaagent:${configurations.mockitoAgent.singleFile}"
+    )
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -1,6 +1,7 @@
 package ui.base;
 
 import com.microsoft.playwright.Page;
+import lombok.extern.slf4j.Slf4j;
 import ui.factory.PageFactory;
 import io.qameta.allure.Allure;
 
@@ -10,6 +11,7 @@ import java.util.function.Consumer;
  * Базовый класс Page Object
  * Поддерживает типизированные переходы между страницами
  */
+@Slf4j
 public abstract class BasePage<T extends BasePage<T>> extends Core<T> {
 
     /** Инициализирует объект страницы */
@@ -24,7 +26,10 @@ public abstract class BasePage<T extends BasePage<T>> extends Core<T> {
     public final <P extends BasePage<P>> P goToPage(Class<P> pageClass) {
         String title = PageFactory.getPageTitle(pageClass);
 
-        return Allure.step("Перейти на страницу «" + title + "»",
+        log.debug("Переход на страницу: {}", title);
+
+        return Allure.step(
+                "Перейти на страницу «" + title + "»",
                 () -> PageFactory.create(page, pageClass)
         );
     }

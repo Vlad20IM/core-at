@@ -1,17 +1,16 @@
 package ui.extension;
 
 import com.microsoft.playwright.Page;
-import ui.config.ConfigLoader;
+import config.ConfigLoader;
+import lombok.extern.slf4j.Slf4j;
 import ui.config.UiConfig;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
 import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 import ui.reporting.UiAttachments;
 
-/**
- * Собирает диагностические артефакты при падении UI-теста
- * до закрытия ресурсов Playwright
- */
+/** Собирает диагностические артефакты при падении UI-теста до закрытия ресурсов Playwright */
+@Slf4j
 public class UiArtifactsExtension implements TestExecutionExceptionHandler, LifecycleMethodExecutionExceptionHandler {
 
     /** Обрабатывает ошибку тестового метода */
@@ -44,13 +43,20 @@ public class UiArtifactsExtension implements TestExecutionExceptionHandler, Life
         throw throwable;
     }
 
-    /** Собирает включённые в конфигурации артефакты. */
+    /**
+     * Собирает артефакты согласно конфигурации UI.
+     */
     private static void attachArtifacts(Page page) {
+        attachArtifacts(page, ConfigLoader.load(UiConfig.class));
+    }
+
+    /**
+     * Независимо собирает каждый включённый артефакт.
+     */
+    public static void attachArtifacts(Page page, UiConfig config) {
         if (page.isClosed()) {
             return;
         }
-
-        UiConfig config = ConfigLoader.load(UiConfig.class);
 
         if (config.screenshotEnabled()) {
             attachSafely(() -> UiAttachments.screenshot(page));
@@ -70,8 +76,7 @@ public class UiArtifactsExtension implements TestExecutionExceptionHandler, Life
         try {
             action.run();
         } catch (Exception e) {
-            System.getLogger(UiArtifactsExtension.class.getName())
-                    .log(System.Logger.Level.WARNING, "Не удалось прикрепить артефакт", e);
+            log.warn("Не удалось прикрепить артефакт UI-теста", e);
         }
     }
 }

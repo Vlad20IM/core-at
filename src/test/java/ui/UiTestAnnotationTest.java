@@ -2,7 +2,7 @@ package ui;
 
 import ui.annotation.UiTest;
 import com.microsoft.playwright.Page;
-import ui.config.ConfigLoader;
+import config.ConfigLoader;
 import ui.config.UiConfig;
 import org.junit.jupiter.api.Test;
 

@@ -3,6 +3,7 @@ package ui.base;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.assertj.core.api.Assertions;
+import ui.util.TextPattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -40,20 +41,14 @@ public interface CoreOperations<T extends Core<T>> {
         return self();
     }
 
-    /** Возвращает элемент списка с точным текстом. */
+    /** Возвращает элемент списка с точным текстом */
     default Locator fetchListItemEqualsText(String selector, String text) {
-        return getList(selector).and(
-                scope().getByText(
-                        text,
-                        new Locator.GetByTextOptions()
-                                .setExact(true)
-                )
-        );
+        return getList(selector).filter(new Locator.FilterOptions().setHasText(TextPattern.exact(text)));
     }
 
     /** Возвращает элемент списка, содержащий текст. */
     default Locator fetchListItemContainsText(String selector, String text) {
-        return getList(selector).filter(new Locator.FilterOptions().setHasText(text));
+        return getList(selector).filter(new Locator.FilterOptions().setHasText(TextPattern.contains(text)));
     }
 
     /** Нажимает на элемент списка с точным текстом. */
