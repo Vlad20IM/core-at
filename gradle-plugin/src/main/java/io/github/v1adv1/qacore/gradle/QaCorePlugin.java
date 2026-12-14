@@ -8,25 +8,13 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 
 import java.util.HashMap;
 
-/**
- * Плагин для централизованной настройки
- * продуктовых проектов автоматизации тестирования.
- */
+/** Плагин для централизованной настройки продуктовых проектов автоматизации тестирования */
 public class QaCorePlugin implements Plugin<Project> {
-    private static final String CORE_DEPENDENCY =
-            PluginDependencies.get("core");
-
-    private static final String JUNIT_BOM =
-            PluginDependencies.get("junit.bom");
-
-    private static final String ALLURE_JUNIT =
-            PluginDependencies.get("allure.junit");
-
-    private static final String ASPECTJ_WEAVER =
-            PluginDependencies.get("aspectj.weaver");
-
-    private static final String LOMBOK =
-            PluginDependencies.get("lombok");
+    private static final String CORE_DEPENDENCY = PluginDependencies.get("core");
+    private static final String JUNIT_BOM = PluginDependencies.get("junit.bom");
+    private static final String ALLURE_JUNIT = PluginDependencies.get("allure.junit");
+    private static final String ASPECTJ_WEAVER = PluginDependencies.get("aspectj.weaver");
+    private static final String LOMBOK = PluginDependencies.get("lombok");
 
     /** Применяет общие настройки QA Core к проекту */
     @Override
@@ -43,47 +31,24 @@ public class QaCorePlugin implements Plugin<Project> {
         configureTestLogging(project);
     }
 
-    /**
-     * Подключает библиотеку QA Core.
-     */
+    /** Подключает библиотеку QA Core */
     private void configureDependencies(Project project) {
-        project.getDependencies().add(
-                "testImplementation",
-                CORE_DEPENDENCY
-        );
+        project.getDependencies().add("testImplementation", CORE_DEPENDENCY);
     }
 
-    /**
-     * Подключает зависимости JUnit и настраивает
-     * запуск тестов через JUnit Platform.
-     */
+    /** Подключает зависимости JUnit и настраивает запуск тестов через JUnit Platform */
     private void configureJUnit(Project project) {
         var dependencies = project.getDependencies();
-
-        dependencies.add(
-                "testImplementation",
-                dependencies.platform(JUNIT_BOM)
-        );
-
-        dependencies.add(
-                "testImplementation",
-                "org.junit.jupiter:junit-jupiter"
-        );
-
-        dependencies.add(
-                "testRuntimeOnly",
-                "org.junit.platform:junit-platform-launcher"
-        );
+        dependencies.add("testImplementation", dependencies.platform(JUNIT_BOM));
+        dependencies.add("testImplementation", "org.junit.jupiter:junit-jupiter");
+        dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher");
 
         project.getTasks()
                 .withType(Test.class)
                 .configureEach(Test::useJUnitPlatform);
     }
 
-    /**
-     * Подключает Allure и AspectJ Agent для поддержки
-     * аннотаций @Step и @Attachment.
-     */
+    /** Подключает Allure и AspectJ Agent для поддержки аннотаций @Step и @Attachment */
     private void configureAllure(Project project) {
         var dependencies = project.getDependencies();
 
@@ -112,10 +77,7 @@ public class QaCorePlugin implements Plugin<Project> {
                 });
     }
 
-    /**
-     * Подключает Lombok и обработчик его аннотаций
-     * для основного и тестового кода.
-     */
+    /** Подключает Lombok и обработчик его аннотаций для основного и тестового кода */
     private void configureLombok(Project project) {
         var dependencies = project.getDependencies();
 
@@ -159,10 +121,7 @@ public class QaCorePlugin implements Plugin<Project> {
                 .configureEach(test -> test.systemProperties(testProperties));
     }
 
-    /**
-     * Настраивает кодировку UTF-8 для компиляции
-     * Java-кода и выполнения тестов.
-     */
+    /** Настраивает кодировку UTF-8 для компиляции Java-кода и выполнения тестов */
     private void configureEncoding(Project project) {
         project.getTasks()
                 .withType(JavaCompile.class)
@@ -177,10 +136,7 @@ public class QaCorePlugin implements Plugin<Project> {
                 );
     }
 
-    /**
-     * Настраивает вывод результатов тестирования
-     * и подробной информации об ошибках.
-     */
+    /** Настраивает вывод результатов тестирования и подробной информации об ошибках */
     private void configureTestLogging(Project project) {
         project.getTasks()
                 .withType(Test.class)
@@ -198,10 +154,7 @@ public class QaCorePlugin implements Plugin<Project> {
                 });
     }
 
-    /**
-     * Настраивает генерацию Allure-отчёта и единую
-     * директорию результатов тестирования.
-     */
+    /** Настраивает генерацию Allure-отчёта и единую директорию результатов тестирования */
     private void configureAllureReport(Project project) {
         project.getPluginManager().apply("io.qameta.allure-report");
 

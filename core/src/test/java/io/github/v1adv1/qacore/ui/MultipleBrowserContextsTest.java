@@ -16,10 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @UiTest
 class MultipleBrowserContextsTest {
 
-    /**
-     * Проверяет изоляцию нескольких браузерных
-     * контекстов в рамках одного теста.
-     */
+    /** Проверяет изоляцию нескольких браузерных контекстов в рамках одного теста */
     @Test
     void shouldIsolateMultipleBrowserContexts(
             Browser browser,

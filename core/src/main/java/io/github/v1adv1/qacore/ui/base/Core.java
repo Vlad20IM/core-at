@@ -6,8 +6,8 @@ import com.microsoft.playwright.Page;
 import java.util.Objects;
 
 /**
- * Базовый класс для страниц и UI-компонентов.
- * Предоставляет доступ к Page и поддержку Fluent API.
+ * Базовый класс для UI страниц/компонентов.
+ * Предоставляет доступ к Page и поддержку Fluent API
  */
 public abstract class Core<T extends Core<T>> implements CoreOperations<T> {
 
@@ -17,26 +17,20 @@ public abstract class Core<T extends Core<T>> implements CoreOperations<T> {
         this.page = Objects.requireNonNull(page);
     }
 
-    /**
-     * Возвращает текущую страницу Playwright.
-     */
+    /** Возвращает текущую страницу Playwright */
     @Override
     public final Page page() {
         return page;
     }
 
-    /**
-     * Возвращает текущий объект для построения цепочек вызовов.
-     */
+    /** Возвращает текущий объект для построения цепочек вызовов */
     @Override
     @SuppressWarnings("unchecked")
     public final T self() {
         return (T) this;
     }
 
-    /**
-     * Возвращает область поиска элементов.
-     */
+    /** Возвращает область поиска элементов */
     @Override
     public Locator scope() {
         return page.locator("html");

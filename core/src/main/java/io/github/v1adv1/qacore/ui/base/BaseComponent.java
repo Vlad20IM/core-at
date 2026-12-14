@@ -8,9 +8,7 @@ import java.util.Objects;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/**
- * Базовый класс переиспользуемых UI-компоненто
- */
+/** Базовый класс UI компонентов */
 public abstract class BaseComponent<T extends BaseComponent<T>> extends Core<T> {
 
     protected final Locator root;

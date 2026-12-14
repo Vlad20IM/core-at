@@ -17,9 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Функциональные тесты Gradle-плагина QA Core.
- */
+/** Функциональные тесты Gradle-плагина QA Core */
 class QaCorePluginTest {
 
     @TempDir
@@ -90,9 +88,7 @@ class QaCorePluginTest {
         verifyTask("verifyAllureReport");
     }
 
-    /**
-     * Проверяет настройку Allure при изменённой директории сборки.
-     */
+    /** Проверяет настройку Allure при изменённой директории сборки */
     @Test
     void shouldConfigureAllureWithCustomBuildDirectory() {
         verifyTask(
@@ -101,10 +97,7 @@ class QaCorePluginTest {
         );
     }
 
-    /**
-     * Проверяет, что системное свойство не переопределяет
-     * установленную плагином директорию Allure Results.
-     */
+    /** Проверяет, что системное свойство не переопределяет установленную плагином директорию Allure Results */
     @Test
     void shouldPreserveAllureResultsDirectory() {
         verifyTask(
@@ -159,9 +152,7 @@ class QaCorePluginTest {
                 );
     }
 
-    /**
-     * Запускает тестовый проект с Configuration Cache
-     */
+    /** Запускает тестовый проект с Configuration Cache */
     private BuildResult runWithConfigurationCache(String... additionalArguments) {
         List<String> arguments = new ArrayList<>(List.of(
                 "verifyConfigurationCache",
@@ -181,9 +172,7 @@ class QaCorePluginTest {
                 .build();
     }
 
-    /**
-     * Запускает проверочную задачу и проверяет её успешное выполнение.
-     */
+    /** Запускает проверочную задачу и проверяет её успешное выполнение */
     private void verifyTask(String taskName, String... additionalArguments) {
         List<String> arguments = new ArrayList<>();
 
@@ -200,9 +189,7 @@ class QaCorePluginTest {
                 .isEqualTo(TaskOutcome.SUCCESS);
     }
 
-    /**
-     * Копирует файл тестового проекта во временную директорию.
-     */
+    /** Копирует файл тестового проекта во временную директорию */
     private void copyResource(String fileName) throws IOException {
         String resourcePath = "/consumer/" + fileName;
 
@@ -219,9 +206,7 @@ class QaCorePluginTest {
         }
     }
 
-    /**
-     * Создаёт GradleRunner с настроенным тестовым Maven-репозиторием.
-     */
+    /** Создаёт GradleRunner с настроенным тестовым Maven-репозиторием */
     private GradleRunner createRunner(String... arguments) {
         List<String> args = new ArrayList<>(Arrays.asList(arguments));
 

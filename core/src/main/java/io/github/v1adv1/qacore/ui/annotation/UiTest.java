@@ -13,9 +13,9 @@ import java.lang.annotation.*;
  * Подключает инфраструктуру base.Core Framework для UI-тестов:
  * жизненный цикл Playwright, конфигурацию и таймауты.
  */
-@Target(ElementType.TYPE)
-@Retention(RetentionPolicy.RUNTIME)
-@Inherited
+@Target(ElementType.TYPE) // Разрешает применение к классам и интерфейсам
+@Retention(RetentionPolicy.RUNTIME) // Позволяет получать аннотацию через Reflection во время выполнения
+@Inherited // Позволяет наследовать аннотацию дочерним классам
 @Tag("io/github/v1adv1/qacore/ui")
 @UsePlaywright(PlaywrightOptions.class)
 @ExtendWith({

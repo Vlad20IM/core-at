@@ -19,10 +19,7 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Проверяет загрузку конфигурации независимо
- * от локальных файлов и системных настроек.
- */
+/** Проверяет загрузку конфигурации независимо от локальных файлов и системных настроек */
 class ConfigLoaderTest {
 
     @TempDir
@@ -258,18 +255,14 @@ class ConfigLoaderTest {
                 .isEqualTo("Тестовый пользователь");
     }
 
-    /**
-     * Создаёт временный конфигурационный файл.
-     */
+    /** Создаёт временный конфигурационный файл */
     private void writeFile(String name, String content)
             throws IOException {
 
         Files.writeString(directory.resolve(name), content);
     }
 
-    /**
-     * Загружает конфигурацию из изолированных источников.
-     */
+    /** Загружает конфигурацию из изолированных источников */
     private TestConfig load() throws IOException {
         URL[] urls = {directory.toUri().toURL()};
 
@@ -286,9 +279,7 @@ class ConfigLoaderTest {
         }
     }
 
-    /**
-     * Имитирует конфигурационный интерфейс потребителя.
-     */
+    /** Имитирует конфигурационный интерфейс потребителя */
     public interface TestConfig extends Config {
 
         @Key("test.url")

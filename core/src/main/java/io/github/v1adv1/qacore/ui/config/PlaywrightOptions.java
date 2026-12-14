@@ -40,9 +40,7 @@ public class PlaywrightOptions implements OptionsFactory {
                 .setContextOptions(createContextOptions(config));
     }
 
-    /**
-     * Формирует настройки запуска браузера.
-     */
+    /** Формирует настройки запуска браузера */
     private BrowserType.LaunchOptions createLaunchOptions(UiConfig config) {
         BrowserType.LaunchOptions options =
                 new BrowserType.LaunchOptions()
@@ -50,15 +48,9 @@ public class PlaywrightOptions implements OptionsFactory {
                         .setSlowMo(config.slowMo())
                         .setTimeout(config.launchTimeout());
 
-        if (hasValue(config.channel())) {
-            options.setChannel(config.channel());
-        }
+        if (hasValue(config.channel())) options.setChannel(config.channel());
 
-        if (hasValue(config.executablePath())) {
-            options.setExecutablePath(
-                    Path.of(config.executablePath())
-            );
-        }
+        if (hasValue(config.executablePath())) options.setExecutablePath(Path.of(config.executablePath()));
 
         List<String> args = new ArrayList<>();
 
@@ -72,21 +64,17 @@ public class PlaywrightOptions implements OptionsFactory {
         if (config.fullscreen()
                 && !config.headless()
                 && "chromium".equals(config.browser())
-                && !args.contains("--start-maximized")) {
-
+                && !args.contains("--start-maximized"))
+        {
             args.add("--start-maximized");
         }
 
-        if (!args.isEmpty()) {
-            options.setArgs(args);
-        }
+        if (!args.isEmpty()) options.setArgs(args);
 
         return options;
     }
 
-    /**
-     * Формирует настройки браузерного контекста.
-     */
+    /** Формирует настройки браузерного контекста */
     private Browser.NewContextOptions createContextOptions(UiConfig config) {
         Browser.NewContextOptions options =
                 new Browser.NewContextOptions()
@@ -94,7 +82,6 @@ public class PlaywrightOptions implements OptionsFactory {
                         .setAcceptDownloads(config.acceptDownloads());
 
         if (hasValue(config.baseUrl())) options.setBaseURL(config.baseUrl());
-
 
         if (config.fullscreen()) {
             options.setViewportSize(null);
@@ -108,9 +95,7 @@ public class PlaywrightOptions implements OptionsFactory {
         return options;
     }
 
-    /**
-     * Проверяет наличие непустого значения.
-     */
+    /** Проверяет наличие непустого значения */
     private boolean hasValue(String value) {
         return value != null && !value.isBlank();
     }

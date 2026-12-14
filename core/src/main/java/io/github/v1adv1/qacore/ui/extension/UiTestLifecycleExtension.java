@@ -15,16 +15,11 @@ public class UiTestLifecycleExtension implements BeforeAllCallback {
     /** Проверяет использование жизненного цикла PER_METHOD */
     @Override
     public void beforeAll(ExtensionContext context) {
-        TestInstance.Lifecycle lifecycle = context
-                .getTestInstanceLifecycle()
-                .orElse(TestInstance.Lifecycle.PER_METHOD);
+        TestInstance.Lifecycle lifecycle = context.getTestInstanceLifecycle().orElse(TestInstance.Lifecycle.PER_METHOD);
 
         if (lifecycle != TestInstance.Lifecycle.PER_METHOD) {
             throw new ExtensionConfigurationException(
-                    "BaseUiTest поддерживает только PER_METHOD. "
-                            + "Класс: "
-                            + context.getRequiredTestClass().getName()
-            );
+                    "BaseUiTest поддерживает только PER_METHOD. Класс: " + context.getRequiredTestClass().getName());
         }
     }
 }

@@ -7,10 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Consumer;
 
-/**
- * Базовый класс Page Object
- * Поддерживает типизированные переходы между страницами
- */
+/** Базовый класс UI страниц */
 @Slf4j
 public abstract class BasePage<T extends BasePage<T>> extends Core<T> {
 

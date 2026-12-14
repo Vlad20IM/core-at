@@ -14,10 +14,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Проверяет преобразование конфигурации UI
- * в настройки Playwright без запуска браузера.
- */
+/** Проверяет преобразование конфигурации UI в настройки Playwright без запуска браузера */
 class PlaywrightOptionsUnitTest {
 
     private final PlaywrightOptions factory = new PlaywrightOptions();
@@ -332,9 +329,7 @@ class PlaywrightOptionsUnitTest {
 
     // ==================== Helper Methods ====================
 
-    /**
-     * Формирует настройки Playwright из изолированной конфигурации.
-     */
+    /** Формирует настройки Playwright из изолированной конфигурации */
     private Options createOptions(Map<String, String> properties) {
         UiConfig config = ConfigFactory.create(UiConfig.class, properties);
         return factory.createOptions(config);

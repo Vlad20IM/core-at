@@ -7,9 +7,7 @@ import java.io.ByteArrayInputStream;
 
 public final class UiAttachments {
 
-    private UiAttachments() {
-    }
-
+    private UiAttachments() {}
 
     /** Прикрепляет скриншот текущей страницы */
     public static void screenshot(Page page) {

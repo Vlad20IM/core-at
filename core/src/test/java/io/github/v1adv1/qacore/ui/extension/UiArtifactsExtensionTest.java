@@ -9,10 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.*;
 
-/**
- * Проверяет надёжность и независимость
- * сбора артефактов UI-тестов.
- */
+/** Проверяет надёжность и независимость сбора артефактов UI-тестов */
 class UiArtifactsExtensionTest {
 
     private Page page;

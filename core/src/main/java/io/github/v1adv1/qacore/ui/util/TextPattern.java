@@ -9,17 +9,13 @@ import java.util.regex.Pattern;
  */
 public final class TextPattern {
 
-    private static final String SPECIAL_CHARACTERS =
-            "\\^$.*+?()[]{}|";
+    private static final String SPECIAL_CHARACTERS = "\\^$.*+?()[]{}|";
 
-    private TextPattern() {
-    }
+    private TextPattern() {}
 
     /** Формирует шаблон полного совпадения текста */
     public static Pattern exact(String text) {
-        return Pattern.compile(
-                "^\\s*" + normalize(text) + "\\s*$"
-        );
+        return Pattern.compile("^\\s*" + normalize(text) + "\\s*$");
     }
 
     /** Формирует шаблон частичного совпадения текста */
@@ -27,15 +23,11 @@ public final class TextPattern {
         return Pattern.compile(normalize(text));
     }
 
-    /**
-     * Нормализует пробелы и экранирует специальные символы.
-     */
+    /** Нормализует пробелы и экранирует специальные символы */
     private static String normalize(String text) {
         Objects.requireNonNull(text, "Текст поиска не задан");
 
-        String normalized = text
-                .replaceAll("[\\s\\p{Z}\\uFEFF]+", " ")
-                .strip();
+        String normalized = text.replaceAll("[\\s\\p{Z}\\uFEFF]+", " ").strip();
 
         StringBuilder result = new StringBuilder();
 
@@ -46,7 +38,6 @@ public final class TextPattern {
                 if (SPECIAL_CHARACTERS.indexOf(character) >= 0) {
                     result.append('\\');
                 }
-
                 result.append(character);
             }
         }

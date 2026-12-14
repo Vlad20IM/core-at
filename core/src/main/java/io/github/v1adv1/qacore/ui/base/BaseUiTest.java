@@ -11,7 +11,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Базовый класс UI-тестов
+ * Базовый класс UI тестов
  * Предоставляет доступ к странице и открытие Page Object
  */
 @Slf4j

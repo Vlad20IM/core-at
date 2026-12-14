@@ -14,9 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Проверяет совместную работу компонентов UI Core.
- */
+/** Проверяет совместную работу компонентов UI Core */
 public class UiIntegrationTest extends BaseUiTest {
 
     @BeforeEach

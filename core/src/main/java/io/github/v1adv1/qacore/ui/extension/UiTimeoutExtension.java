@@ -23,9 +23,7 @@ public class UiTimeoutExtension implements BeforeAllCallback, BeforeEachCallback
                 .computeIfAbsent("assertionTimeout", key -> {
                     UiConfig config = ConfigLoader.load(UiConfig.class);
 
-                    PlaywrightAssertions.setDefaultAssertionTimeout(
-                            config.assertionTimeout()
-                    );
+                    PlaywrightAssertions.setDefaultAssertionTimeout(config.assertionTimeout());
 
                     log.info(
                             "Запуск UI-тестов: stand={}, browser={}, headless={}, fullscreen={}",

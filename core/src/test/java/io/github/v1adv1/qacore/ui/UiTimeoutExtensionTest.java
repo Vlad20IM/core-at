@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Проверяет применение таймаутов UI-тестов.
- */
+/** Проверяет применение таймаутов UI-тестов */
 @UiTest
 class UiTimeoutExtensionTest {
 

@@ -43,32 +43,17 @@ public class UiArtifactsExtension implements TestExecutionExceptionHandler, Life
         throw throwable;
     }
 
-    /**
-     * Собирает артефакты согласно конфигурации UI.
-     */
+    /** Собирает артефакты согласно конфигурации UI */
     private static void attachArtifacts(Page page) {
         attachArtifacts(page, ConfigLoader.load(UiConfig.class));
     }
 
-    /**
-     * Независимо собирает каждый включённый артефакт.
-     */
+    /** Независимо собирает каждый включённый артефакт */
     public static void attachArtifacts(Page page, UiConfig config) {
-        if (page.isClosed()) {
-            return;
-        }
-
-        if (config.screenshotEnabled()) {
-            attachSafely(() -> UiAttachments.screenshot(page));
-        }
-
-        if (config.pageUrlEnabled()) {
-            attachSafely(() -> UiAttachments.pageUrl(page));
-        }
-
-        if (config.pageSourceEnabled()) {
-            attachSafely(() -> UiAttachments.pageSource(page));
-        }
+        if (page.isClosed()) return;
+        if (config.screenshotEnabled()) attachSafely(() -> UiAttachments.screenshot(page));
+        if (config.pageUrlEnabled()) attachSafely(() -> UiAttachments.pageUrl(page));
+        if (config.pageSourceEnabled()) attachSafely(() -> UiAttachments.pageSource(page));
     }
 
     /** Выполняет сбор артефакта независимо от остальных */

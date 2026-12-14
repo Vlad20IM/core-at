@@ -15,15 +15,10 @@ public final class PageFactory {
 
     /** Создаёт экземпляр страницы и проверяет её загрузку */
     public static <T extends BasePage<T>> T create(Page page, Class<T> pageClass) {
-
         Objects.requireNonNull(page);
-
         getPageTitle(pageClass);
-
         T instance = instantiate(page, pageClass);
-
         instance.checkLoaded();
-
         return instance;
     }
 
@@ -34,17 +29,11 @@ public final class PageFactory {
         PageInfo info = pageClass.getAnnotation(PageInfo.class);
 
         if (info == null) {
-            throw new IllegalStateException(
-                    "Аннотация @PageInfo отсутствует: "
-                            + pageClass.getSimpleName()
-            );
+            throw new IllegalStateException("Аннотация @PageInfo отсутствует: " + pageClass.getSimpleName());
         }
 
         if (info.title().isBlank()) {
-            throw new IllegalStateException(
-                    "Название страницы не заполнено: "
-                            + pageClass.getSimpleName()
-            );
+            throw new IllegalStateException("Название страницы не заполнено: " + pageClass.getSimpleName());
         }
 
         return info.title();
@@ -53,24 +42,12 @@ public final class PageFactory {
     /** Создаёт экземпляр страницы через Reflection */
     private static <T extends BasePage<T>> T instantiate(Page page, Class<T> pageClass) {
         try {
-            return pageClass
-                    .getConstructor(Page.class)
-                    .newInstance(page);
-
+            return pageClass.getConstructor(Page.class).newInstance(page);
         } catch (InvocationTargetException e) {
-            throw new IllegalStateException(
-                    "Ошибка конструктора страницы: "
-                            + pageClass.getSimpleName(),
-                    e.getCause()
-            );
-
+            throw new IllegalStateException("Ошибка конструктора страницы: " + pageClass.getSimpleName(), e.getCause());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(
-                    "Не удалось создать страницу: "
-                            + pageClass.getSimpleName()
-                            + ". Требуется public-конструктор с Page",
-                    e
-            );
+            throw new IllegalStateException("Не удалось создать страницу: "+ pageClass.getSimpleName()
+                    + ". Требуется public-конструктор с Page", e);
         }
     }
 }

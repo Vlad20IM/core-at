@@ -2,10 +2,7 @@ package io.github.v1adv1.qacore.ui.config;
 
 import org.aeonbits.owner.Config;
 
-/**
- * Настройки запуска браузера, браузерного контекста,
- * таймаутов и сбора артефактов UI-тестов.
- */
+/** Настройки запуска браузера, браузерного контекста, таймаутов и сбора артефактов UI-тестов */
 public interface UiConfig extends Config {
 
     // ==================== Browser ====================

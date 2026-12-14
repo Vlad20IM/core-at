@@ -13,16 +13,11 @@ import java.util.List;
 public abstract class JavaAgentArgumentProvider
         implements CommandLineArgumentProvider {
 
-    /**
-     * Возвращает файлы Java Agent,
-     * отслеживаемые Gradle как входные данные задачи.
-     */
+    /** Возвращает файлы Java Agent, отслеживаемые Gradle как входные данные задачи */
     @Classpath
     public abstract ConfigurableFileCollection getAgentFiles();
 
-    /**
-     * Формирует аргумент подключения Java Agent.
-     */
+    /** Формирует аргумент подключения Java Agent */
     @Override
     public Iterable<String> asArguments() {
         return List.of(
