@@ -1,1 +1,4 @@
-rootProject.name = 'core'
+rootProject.name = 'qa-core'
+
+include 'core'
+include 'gradle-plugin'

@@ -1,0 +1,185 @@
+plugins {
+    id 'io.github.v1adv1.qa-core'
+}
+
+if (providers.gradleProperty('customBuildDirectory').isPresent()) {
+    layout.buildDirectory.set(
+            providers.gradleProperty('customBuildDirectory').get()
+    )
+}
+
+repositories {
+    maven {
+        url = uri(providers.gradleProperty('qaCoreTestRepository').get())
+
+        content {
+            includeGroup('io.github.v1adv1')
+        }
+    }
+
+    mavenCentral()
+}
+
+// Проверяет наличие зависимости с ожидаемыми координатами.
+def hasDependency = { dependencies, String coordinates ->
+    dependencies.any {
+        [it.group, it.name, it.version].join(':') == coordinates
+    }
+}
+
+tasks.register('smokeTest', Test)
+
+tasks.register('verifyPlugin') {
+    doLast {
+        assert plugins.hasPlugin('io.github.v1adv1.qa-core')
+    }
+}
+
+tasks.register('verifyCoreDependency') {
+    doLast {
+        assert hasDependency(
+                configurations.testImplementation.dependencies,
+                '${core}'
+        )
+    }
+}
+
+tasks.register('verifyJUnit') {
+    doLast {
+        def testDependencies =
+                configurations.testImplementation.dependencies
+
+        def runtimeDependencies =
+                configurations.testRuntimeOnly.dependencies
+
+        assert hasDependency(testDependencies, '${junitBom}')
+
+        assert testDependencies.any {
+            it.group == 'org.junit.jupiter' &&
+                    it.name == 'junit-jupiter'
+        }
+
+        assert runtimeDependencies.any {
+            it.group == 'org.junit.platform' &&
+                    it.name == 'junit-platform-launcher'
+        }
+
+        assert tasks.test.options instanceof JUnitPlatformOptions
+        assert tasks.smokeTest.options instanceof JUnitPlatformOptions
+    }
+}
+
+tasks.register('verifyAllure') {
+    doLast {
+        assert hasDependency(
+                configurations.testImplementation.dependencies,
+                '${allureJunit}'
+        )
+
+        def agent = configurations.aspectjAgent
+
+        assert agent.canBeResolved
+        assert !agent.canBeConsumed
+        assert !agent.transitive
+
+        assert hasDependency(
+                agent.dependencies,
+                '${aspectjWeaver}'
+        )
+
+        assert !tasks.test.jvmArgumentProviders.isEmpty()
+        assert !tasks.smokeTest.jvmArgumentProviders.isEmpty()
+    }
+}
+
+tasks.register('verifyLombok') {
+    doLast {
+        def configurationNames = [
+                'compileOnly',
+                'annotationProcessor',
+                'testCompileOnly',
+                'testAnnotationProcessor'
+        ]
+
+        configurationNames.each { name ->
+            assert hasDependency(
+                    configurations.getByName(name).dependencies,
+                    '${lombok}'
+            )
+        }
+    }
+}
+
+tasks.register('verifySystemProperties') {
+    doLast {
+        [tasks.test, tasks.smokeTest].each { testTask ->
+            def properties = testTask.systemProperties
+
+            assert properties['stand'] == 'qa-2'
+            assert properties['ui.headless'] == 'false'
+            assert properties['ui.timeout'] == '5000'
+            assert properties['api.timeout'] == '10000'
+            assert properties['db.schema'] == 'test'
+            assert properties['kafka.topic'] == 'events'
+            assert properties['custom.property'] == 'value'
+        }
+    }
+}
+
+tasks.register('verifyEncoding') {
+    doLast {
+        assert tasks.compileJava.options.encoding == 'UTF-8'
+        assert tasks.compileTestJava.options.encoding == 'UTF-8'
+
+        [tasks.test, tasks.smokeTest].each { testTask ->
+            assert testTask.defaultCharacterEncoding == 'UTF-8'
+        }
+    }
+}
+
+tasks.register('verifyTestLogging') {
+    doLast {
+        [tasks.test, tasks.smokeTest].each { testTask ->
+            def logging = testTask.testLogging
+            def events = logging.events.collect { it.name() }
+
+            assert events.containsAll([
+                    'PASSED',
+                    'SKIPPED',
+                    'FAILED'
+            ])
+
+            assert logging.exceptionFormat.name() == 'FULL'
+            assert logging.showExceptions
+            assert logging.showCauses
+            assert logging.showStackTraces
+            assert logging.showStandardStreams
+        }
+    }
+}
+
+tasks.register('verifyAllureReport') {
+    doLast {
+        assert plugins.hasPlugin('io.qameta.allure-report')
+        assert tasks.findByName('allureReport') != null
+        assert tasks.findByName('allureServe') != null
+
+        def resultsDirectory = layout.buildDirectory
+                .dir('allure-results')
+                .get()
+                .asFile
+
+        assert configurations.allureReport.files
+                .contains(resultsDirectory)
+
+        tasks.withType(Test).each { testTask ->
+            assert testTask.systemProperties['allure.results.directory'] ==
+                    resultsDirectory.absolutePath
+        }
+    }
+}
+
+tasks.register('verifyConfigurationCache', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+}

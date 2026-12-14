@@ -1,0 +1,87 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+}
+
+java {
+    withSourcesJar()
+}
+
+repositories {
+    gradlePluginPortal()
+}
+
+dependencies {
+    testImplementation gradleTestKit()
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+
+    testImplementation libs.assertj
+
+    implementation libs.allure.report.plugin
+}
+
+gradlePlugin {
+    plugins {
+        qaCore {
+            id = 'io.github.v1adv1.qa-core'
+            implementationClass = 'io.github.v1adv1.qacore.gradle.QaCorePlugin'
+        }
+    }
+}
+
+publishing {
+    publications.withType(MavenPublication).configureEach {
+        if (name == 'pluginMaven') {
+            artifactId = 'qa-core-gradle-plugin'
+        }
+    }
+}
+
+def pluginDependencies = [
+        core         : "${project.group}:qa-core:${project.version}".toString(),
+        junitBom     : libs.junit.bom.get().toString(),
+        allureJunit  : libs.allure.junit5.get().toString(),
+        aspectjWeaver: libs.aspectj.weaver.get().toString(),
+        lombok       : libs.lombok.get().toString()
+]
+
+tasks.named('processResources') {
+    inputs.properties(pluginDependencies)
+
+    filesMatching('qa-core-dependencies.properties') {
+        expand(pluginDependencies)
+    }
+}
+
+tasks.named('processTestResources') {
+    inputs.properties(pluginDependencies)
+
+    filesMatching('consumer/build.gradle') {
+        expand(pluginDependencies)
+    }
+}
+
+test {
+    dependsOn ':core:publishMavenJavaPublicationToTestRepositoryRepository'
+
+    systemProperty 'qaCoreTestRepository',
+            rootProject.layout.buildDirectory
+                    .dir('test-repository')
+                    .get()
+                    .asFile
+                    .absolutePath
+
+    useJUnitPlatform()
+
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat = "full"
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+        showStandardStreams = true
+    }
+}
