@@ -1,0 +1,130 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+/**
+ * Формирует аргументы JVM для подключения Java Agents.
+ */
+abstract class JavaAgentArgumentProvider
+        implements CommandLineArgumentProvider {
+
+    @Classpath
+    abstract ConfigurableFileCollection getAgentFiles()
+
+    @Override
+    Iterable<String> asArguments() {
+        return agentFiles.files.collect { file ->
+            "-javaagent:${file.absolutePath}".toString()
+        }
+    }
+}
+
+java {
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'qa-core'
+            from components.java
+        }
+    }
+
+    repositories {
+        maven {
+            name = 'testRepository'
+            url = rootProject.layout.buildDirectory.dir('test-repository')
+        }
+    }
+}
+
+configurations {
+    aspectjAgent {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+
+    mockitoAgent {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    // Playwright
+    api libs.playwright
+
+    // JUnit
+    api libs.junit.jupiter.api
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+
+    // Configuration
+    api libs.owner
+    implementation libs.dotenv
+
+    // Allure
+    api libs.allure.commons
+    testImplementation libs.allure.junit5
+
+    // AspectJ
+    aspectjAgent libs.aspectj.weaver
+
+    // Assertions
+    api libs.assertj
+
+    // Logging
+    api libs.slf4j
+    testRuntimeOnly libs.logback
+
+    // Lombok
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+    testCompileOnly libs.lombok
+    testAnnotationProcessor libs.lombok
+
+    // Mockito
+    testImplementation libs.mockito
+    mockitoAgent libs.mockito
+}
+
+test {
+    useJUnitPlatform()
+
+    systemProperty 'file.encoding', 'UTF-8'
+
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat = "full"
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+        showStandardStreams = true
+    }
+
+    systemProperties System.getProperties().findAll { key, value ->
+        key == 'stand' ||
+                key.startsWith('ui.') ||
+                key.startsWith('test.')
+    }
+
+    def agentProvider = objects.newInstance(
+            JavaAgentArgumentProvider
+    )
+
+    agentProvider.agentFiles.from(
+            configurations.aspectjAgent,
+            configurations.mockitoAgent
+    )
+
+    jvmArgumentProviders.add(agentProvider)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
