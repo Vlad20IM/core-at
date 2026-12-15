@@ -58,6 +58,13 @@ dependencies {
     // Playwright
     api libs.playwright
 
+    // RestAssured
+    api libs.rest.assured
+    api libs.rest.assured.json.schema.validator
+
+    // Jackson
+    api libs.jackson.databind
+
     // JUnit
     api libs.junit.jupiter.api
     testImplementation platform(libs.junit.bom)
@@ -70,6 +77,7 @@ dependencies {
 
     // Allure
     api libs.allure.commons
+    implementation libs.allure.rest.assured
     testImplementation libs.allure.junit5
 
     // AspectJ
@@ -91,6 +99,9 @@ dependencies {
     // Mockito
     testImplementation libs.mockito
     mockitoAgent libs.mockito
+
+    // WireMock
+    testImplementation libs.wiremock
 }
 
 test {

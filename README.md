@@ -6,7 +6,7 @@
 ![JUnit](https://img.shields.io/badge/JUnit-6.0.0-25A162?style=flat-square)
 ![Allure%20Report](https://img.shields.io/badge/Allure%20Report-3-FF6B35?style=flat-square)
 
-QA Core — переиспользуемый Java-фреймворк для автоматизации тестирования. Предоставляет общую инфраструктуру UI-тестов на Playwright и JUnit, конфигурацию, Fluent API и интеграцию с Allure.
+QA Core — переиспользуемый Java-фреймворк для автоматизации тестирования. Предоставляет общую инфраструктуру UI-тестов на Playwright и API-тестов на RestAssured с JUnit, конфигурацию, Fluent API и интеграцию с Allure.
 
 ## 🧭 Содержание
 
@@ -16,6 +16,7 @@ QA Core — переиспользуемый Java-фреймворк для ав
 - 🔌 [Подключение](#подключение)
 - 🗂️ [Структура проекта](#структура-проекта)
 - ⚙️ [Конфигурация](#конфигурация)
+- 🌐 [API-автоматизация](#api-автоматизация)
 - 🖥️ [Настройки UI](#настройки-ui)
 - 🧪 [Написание тестов](#написание-тестов)
 - 📄 [Page Object и компоненты](#page-object-и-компоненты)
@@ -39,6 +40,8 @@ QA Core — переиспользуемый Java-фреймворк для ав
 - Автоматический сбор диагностических артефактов при падении теста.
 - Генерация Allure Report 3.
 - Загрузка пользовательских конфигураций через Owner.
+- Независимые HTTP-спецификации, стандартные проверки ответов и атомарные Test Contracts.
+- JSON Schema, DTO, HTTP-логирование и Allure-вложения для API.
 
 </details>
 
@@ -60,6 +63,11 @@ QA Core — переиспользуемый Java-фреймворк для ав
 | Allure Gradle Plugin | 4.3.0 | Allure Report 3 |
 | AspectJ | 1.9.22.1 | Поддержка `@Step` и `@Attachment` |
 | Lombok | 1.18.42 | Генерация вспомогательного кода |
+| RestAssured | См. каталог версий | HTTP-запросы и проверки |
+| JSON Schema Validator | См. каталог версий | Проверка JSON Schema |
+| Jackson Databind | См. каталог версий | JSON и DTO |
+| Allure RestAssured | См. каталог версий | HTTP-вложения |
+| WireMock | См. каталог версий | Автономные HTTP-тесты Core |
 | SLF4J | 2.0.17 | API логирования |
 
 </details>
@@ -142,6 +150,12 @@ qa-tests/
 ├── .env.qa-2
 └── src/test/
     ├── java/
+    │   ├── api/
+    │   │   ├── config/
+    │   │   ├── specification/
+    │   │   ├── client/
+    │   │   ├── dto/
+    │   │   └── tests/
     │   ├── config/
     │   ├── pages/
     │   ├── components/
@@ -151,6 +165,7 @@ qa-tests/
         ├── config.dev.properties
         ├── config.qa-2.properties
         ├── junit-platform.properties
+        ├── schemas/
         └── logback-test.xml
 ```
 
@@ -278,6 +293,264 @@ String stand = ConfigLoader.getStand();
 ```
 
 Для загрузки ENV и dotenv необходимо явно указать `@Key`. Потребитель отвечает за корректность значений и наличие обязательных параметров. Загрузчик не кэширует конфигурации.
+
+</details>
+
+---
+
+<a id="api-автоматизация"></a>
+<details>
+<summary><strong>🌐 API-автоматизация</strong></summary>
+
+### Архитектура
+
+Core предоставляет инфраструктуру HTTP-запросов, а потребитель определяет URL, endpoints, авторизацию, DTO, тестовые данные, схемы и бизнес-проверки. API не зависит от Playwright. Наследование от базового API-клиента не требуется.
+
+```text
+io.github.v1adv1.qacore.api/
+├── config/ApiConfig.java
+├── specification/RequestSpecFactory.java
+├── specification/ResponseSpecs.java
+└── contract/                 # Интерфейсы тестовых сценариев
+```
+
+### Настройки API
+
+Добавьте в существующий `src/test/resources/config.properties` (не заменяя UI-настройки):
+
+```properties
+api.connection-timeout=10000
+api.socket-timeout=30000
+api.relaxed-https-validation=false
+api.follow-redirects=true
+api.logging.enabled=true
+api.allure.enabled=true
+```
+
+| Ключ | По умолчанию | Назначение |
+|---|---|---|
+| `api.connection-timeout` | 10000 | Таймаут установления соединения, мс |
+| `api.socket-timeout` | 30000 | Таймаут ожидания данных сокета, мс; не общий лимит запроса |
+| `api.relaxed-https-validation` | false | Ослабление проверки HTTPS; включать только при необходимости |
+| `api.follow-redirects` | true | Следование HTTP-редиректам |
+| `api.logging.enabled` | true | Логирование запросов и полученных ответов |
+| `api.allure.enabled` | true | HTTP-вложения Allure |
+
+Действует общий приоритет ConfigLoader. Например, `"-Dapi.socket-timeout=5000"` переопределяет файловую настройку. Для автономных тестов можно передать собственный `ApiConfig` в `RequestSpecFactory.create(config)`.
+
+### Спецификации и клиенты
+
+Создавайте свежую спецификацию через `given().spec(RequestSpecFactory.create())`. Результат фабрики — базовая спецификация, а не самостоятельный клиент для отправки запросов. Не изменяйте глобальные настройки RestAssured.
+
+`ServicesConfig.java` (потребитель):
+
+```java
+import org.aeonbits.owner.Config;
+
+public interface ServicesConfig extends Config {
+    @Key("services.risk.base-url")
+    String riskBaseUrl();
+    @Key("services.user.base-url")
+    String userBaseUrl();
+}
+```
+
+`config.qa-2.properties` (демонстрационные адреса, замените своими):
+
+```properties
+services.risk.base-url=https://risk.qa-2.example.com
+services.user.base-url=https://user.qa-2.example.com
+```
+
+`RiskSpec.java`:
+
+```java
+import io.github.v1adv1.qacore.config.ConfigLoader;
+import io.github.v1adv1.qacore.api.specification.RequestSpecFactory;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import static io.restassured.RestAssured.given;
+
+public final class RiskSpec {
+    private RiskSpec() {}
+    public static RequestSpecification riskSpec() {
+        return given().spec(RequestSpecFactory.create())
+                .baseUri(ConfigLoader.load(ServicesConfig.class).riskBaseUrl())
+                .basePath("/api/v1")
+                .contentType(ContentType.JSON)
+                .accept(ContentType.JSON);
+    }
+}
+```
+
+DTO (каждый record в отдельном файле):
+
+```java
+public record CreateRiskRequest(String name, long impact, int probability) {}
+```
+
+```java
+public record RiskResponse(long id, String name, long impact, int probability) {}
+```
+
+`RiskClient.java` (пример в том же пакете; при разделении пакетов добавьте импорты продуктовых классов):
+
+```java
+import io.qameta.allure.Step;
+import io.restassured.response.Response;
+
+public final class RiskClient {
+    private RiskClient() {}
+    @Step("Получение риска по ID: {id}")
+    public static Response getRisk(long id, String token) {
+        return RiskSpec.riskSpec().auth().oauth2(token)
+                .pathParam("id", id).get("/risks/{id}");
+    }
+    public static Response getRiskWithoutToken(long id) {
+        return RiskSpec.riskSpec().pathParam("id", id).get("/risks/{id}");
+    }
+    @Step("Создание риска")
+    public static Response createRisk(CreateRiskRequest request, String token) {
+        return RiskSpec.riskSpec().auth().oauth2(token).body(request).post("/risks");
+    }
+    public static Response createRisk(String body, String token) {
+        return RiskSpec.riskSpec().auth().oauth2(token).body(body).post("/risks");
+    }
+}
+```
+
+Клиент возвращает `Response`, проверки остаются в тесте. DTO сериализуется в JSON, строковое тело позволяет отправлять отсутствующие поля, неверные типы и синтаксически невалидный JSON. Для другого сервиса создайте аналогичную спецификацию с `userBaseUrl()` и собственный статический клиент. Передавайте токен конкретного пользователя в каждый вызов; не храните общий изменяемый токен.
+
+### ResponseSpecs
+
+Импорт: `import static io.github.v1adv1.qacore.api.specification.ResponseSpecs.*;`.
+
+| Метод | Проверка |
+|---|---|
+| `ok()` | HTTP 200 |
+| `created()` | HTTP 201 |
+| `accepted()` | HTTP 202 |
+| `badRequest()` | HTTP 400 |
+| `unauthorized()` | HTTP 401 |
+| `forbidden()` | HTTP 403 |
+| `notFound()` | HTTP 404 |
+| `methodNotAllowed()` | HTTP 405 |
+| `notAcceptable()` | HTTP 406 |
+| `conflict()` | HTTP 409 |
+| `preconditionFailed()` | HTTP 412 |
+| `contentTooLarge()` | HTTP 413 |
+| `unsupportedMediaType()` | HTTP 415 |
+| `unprocessableContent()` | HTTP 422 |
+| `tooManyRequests()` | HTTP 429 |
+| `internalServerError()` | HTTP 500 |
+| `badGateway()` | HTTP 502 |
+| `serviceUnavailable()` | HTTP 503 |
+| `gatewayTimeout()` | HTTP 504 |
+| `okJson()` | 200, JSON Content-Type, непустое тело |
+| `createdJson()` | 201, JSON Content-Type, непустое тело |
+| `noContent()` | 204, пустое тело |
+| `status(int code)` | Произвольный статус |
+| `json()` | JSON Content-Type |
+| `xml()` | XML Content-Type |
+| `emptyBody()` | Пустое тело |
+| `notEmptyBody()` | Непустое тело |
+| `headerExists(String name)` | Наличие заголовка |
+| `headerEquals(String name, String value)` | Значение заголовка |
+| `jsonSchema(String path)` | Соответствие JSON Schema из classpath |
+| `responseTimeLessThan(long millis)` | Время ответа строго меньше порога, мс |
+
+Спецификации независимы, их можно комбинировать. Проверки Content-Type и непустого тела сами по себе не гарантируют валидность JSON. Статусные спецификации не навязывают формат ошибок.
+
+```java
+RiskResponse risk = RiskClient.getRisk(1, token)
+        .then().spec(okJson())
+        .spec(jsonSchema("schemas/risk/risk-response.json"))
+        .extract().as(RiskResponse.class);
+assertThat(risk.id()).isEqualTo(1L);
+```
+
+Здесь `token` — тестовые данные потребителя, `assertThat` — AssertJ. Схема хранится в `src/test/resources/schemas/risk/risk-response.json`:
+
+```json
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["id", "name", "impact", "probability"],
+  "properties": {
+    "id": {"type": "integer"},
+    "name": {"type": "string"},
+    "impact": {"type": "integer"},
+    "probability": {"type": "integer"}
+  },
+  "additionalProperties": false
+}
+```
+
+### Test Contracts
+
+Пакет `io.github.v1adv1.qacore.api.contract`. Это обычные Java-интерфейсы без реализации и JUnit-аннотаций. Выбирайте применимые контракты; каждый метод реализуйте отдельным `@Test`. Компилятор требует реализацию методов выбранного интерфейса, но не гарантирует наличие аннотации или assertions. Не создавайте пустые тесты для неприменимых сценариев.
+
+| Интерфейс | Методы (`void`, без параметров) |
+|---|---|
+| `SuccessTests` | `shouldExecuteRequestSuccessfully()` |
+| `AuthenticationTests` | `shouldRejectRequestWithoutToken()`, `shouldRejectRequestWithInvalidToken()`, `shouldRejectRequestWithExpiredToken()` |
+| `AuthorizationTests` | `shouldRejectRequestWithoutPermissions()`, `shouldRejectAccessToForeignResource()` |
+| `NotFoundTests` | `shouldReturnNotFound()` |
+| `MethodNotAllowedTests` | `shouldRejectUnsupportedHttpMethod()` |
+| `ParameterValidationTests` | `shouldRejectRequestWithoutRequiredParameter()`, `shouldRejectRequestWithInvalidParameterValue()`, `shouldRejectRequestWithInvalidParameterType()` |
+| `BodyValidationTests` | `shouldRejectRequestWithoutBody()`, `shouldRejectRequestWithoutRequiredField()`, `shouldRejectRequestWithInvalidFieldValue()`, `shouldRejectRequestWithInvalidFieldType()`, `shouldRejectRequestWithMalformedJson()` |
+| `BoundaryTests` | `shouldAcceptMinimumValue()`, `shouldAcceptMaximumValue()`, `shouldRejectValueBelowMinimum()`, `shouldRejectValueAboveMaximum()` |
+| `MediaTypeTests` | `shouldRejectUnsupportedContentType()`, `shouldRejectUnsupportedAccept()` |
+| `ConflictTests` | `shouldRejectDuplicateResource()`, `shouldRejectResourceStateConflict()` |
+| `PaginationTests` | `shouldReturnFirstPage()`, `shouldReturnNextPage()`, `shouldHandlePageOutOfRange()`, `shouldRejectInvalidPageNumber()`, `shouldRejectInvalidPageSize()` |
+| `FilteringTests` | `shouldFilterBySingleParameter()`, `shouldFilterByMultipleParameters()`, `shouldReturnEmptyResultWhenNothingMatches()` |
+| `SortingTests` | `shouldSortInAscendingOrder()`, `shouldSortInDescendingOrder()` |
+| `IdempotencyTests` | `shouldPreserveResourceStateOnRepeatedRequest()` |
+| `RateLimitTests` | `shouldRejectRequestWhenRateLimitExceeded()` |
+| `ErrorHandlingTests` | `shouldHandleInternalServerError()`, `shouldHandleUnavailableDependency()` |
+
+Пример атомарных проверок (ID и токены демонстрационные; замените подготовленными данными своего стенда):
+
+```java
+import io.github.v1adv1.qacore.api.contract.AuthenticationTests;
+import org.junit.jupiter.api.Test;
+import static io.github.v1adv1.qacore.api.specification.ResponseSpecs.unauthorized;
+
+class GetRiskTest implements AuthenticationTests {
+    @Test @Override
+    public void shouldRejectRequestWithoutToken() {
+        RiskClient.getRiskWithoutToken(1).then().spec(unauthorized());
+    }
+    @Test @Override
+    public void shouldRejectRequestWithInvalidToken() {
+        RiskClient.getRisk(1, "invalid").then().spec(unauthorized());
+    }
+    @Test @Override
+    public void shouldRejectRequestWithExpiredToken() {
+        RiskClient.getRisk(1, "expired-test-token").then().spec(unauthorized());
+    }
+}
+```
+
+Для проверки просроченного токена на реальном стенде нужен действительно просроченный токен. Коды ответов и предусловия определяются контрактом продукта. Ошибки 500/503 и rate limit проверяйте в контролируемых условиях. Идемпотентность означает одинаковый ожидаемый эффект повторного запроса, а не обязательное совпадение статусов.
+
+### Логирование, Allure и параллельность
+
+Нативные RequestLoggingFilter и ResponseLoggingFilter логируют запросы и полученные ответы независимо от результата assertions. При сетевой ошибке ответа может не быть. Консольные логи параллельных тестов могут перемешиваться; это не признак утечки состояния. Логи не являются точной записью сетевого трафика. AllureRestAssured создаёт HTTP-вложения; отключение этих вложений не отключает обычные `@Step` или результаты JUnit. Настройки независимы. Не используйте реальные секреты в демонстрационных логах и отчётах.
+
+Каждый запрос создаёт собственную спецификацию и фильтры. Не требуется ThreadLocal или отдельный жизненный цикл на поток. Не переиспользуйте изменяемые RequestSpecification, DTO или тестовые данные между параллельными тестами. Настройка параллелизма остаётся в `junit-platform.properties` потребителя.
+
+### Запуск
+
+```powershell
+.\gradlew.bat test --tests "api.tests.*" "-Dstand=qa-2"
+.\gradlew.bat test --tests "api.tests.*" "-Dapi.logging.enabled=false"
+.\gradlew.bat test --tests "api.tests.*" "-Dapi.allure.enabled=false"
+.\gradlew.bat clean test --refresh-dependencies
+.\gradlew.bat allureServe --no-configuration-cache
+```
+
+Шаблон `api.tests.*` соответствует предложенной структуре потребителя. Для автономных HTTP-тестов потребитель самостоятельно подключает WireMock совместимой версии и использует динамические порты; Core не экспортирует WireMock как обязательную продуктовую зависимость.
 
 </details>
 
@@ -769,7 +1042,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 | Core | `core/build/reports/tests/test/index.html` |
 | Gradle-плагин | `gradle-plugin/build/reports/tests/test/index.html` |
 
-Тесты Core проверяют конфигурацию, UI-инфраструктуру, жизненный цикл Playwright и параллельное выполнение. Функциональные тесты плагина используют Gradle TestKit и шаблон проекта `gradle-plugin/src/test/resources/consumer`. Библиотека для этих проверок автоматически публикуется во временный репозиторий сборки `build/test-repository`; предварительная публикация в Maven Local не требуется.
+Тесты Core проверяют конфигурацию, UI-инфраструктуру, жизненный цикл Playwright и параллельное выполнение. API-проверки охватывают ApiConfig, RequestSpecFactory, ResponseSpecs и автономные HTTP-сценарии с WireMock. Для выборочного запуска используйте `:core:test --tests "*.api.*"`; интеграционные проверки остаются в общем source set `src/test`. Функциональные тесты плагина используют Gradle TestKit и шаблон проекта `gradle-plugin/src/test/resources/consumer`. Библиотека для этих проверок автоматически публикуется во временный репозиторий сборки `build/test-repository`; предварительная публикация в Maven Local не требуется.
 
 > [!NOTE]
 > Для тестов с реальным Playwright необходимы браузеры и системные зависимости. Для первого запуска также может потребоваться доступ к сети. В текущей структуре модульные и интеграционные тесты Core запускаются общей задачей `:core:test`.
